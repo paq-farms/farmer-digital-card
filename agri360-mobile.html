@@ -96,11 +96,6 @@ h1,h2,h3,h4,h5,h6,.font-heading{font-family:'Lexend',system-ui,sans-serif}
 .location-bar .loc-left{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--green-800)}
 .location-bar .loc-left svg{width:14px;height:14px;color:var(--green-600);flex-shrink:0}
 .location-bar .loc-right{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--gray-500)}
-.refresh-btn{display:flex;align-items:center;gap:4px;background:#fff;border:1px solid var(--green-200);color:var(--green-700);font-size:11px;font-weight:600;padding:5px 10px;border-radius:20px;cursor:pointer;transition:background .15s}
-.refresh-btn:hover{background:var(--green-100)}
-.refresh-btn svg{width:12px;height:12px}
-.refresh-btn.spinning svg{animation:spin .6s linear}
-@keyframes spin{from{transform:rotate(0)}to{transform:rotate(360deg)}}
 .weather-now{display:flex;align-items:center;gap:14px}
 .weather-emoji{font-size:38px;line-height:1}
 .weather-temp{font-family:'Lexend';font-weight:700;font-size:26px;color:var(--gray-900)}
@@ -316,10 +311,6 @@ h1,h2,h3,h4,h5,h6,.font-heading{font-family:'Lexend',system-ui,sans-serif}
         </div>
         <div class="loc-right">
           <span id="last-updated-text">Last updated: —</span>
-          <button class="refresh-btn" id="refresh-btn" onclick="manualRefresh()" title="Force refresh now (for testing)">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
-            Refresh
-          </button>
         </div>
       </div>
 
@@ -389,8 +380,9 @@ const ALERT_TEMPLATES = {
 
 let CLUSTERS = [];
 let ALERTS = {};
-const REFRESH_INTERVAL_MS = 3 * 60 * 60 * 1000; // 3 hours
-let lastUpdateTs = Date.now();
+const REFRESH_INTERVAL_MS = 3 * 60 * 60 * 1000; // 3 hours — data changes on fixed clock-aligned boundaries
+let lastUpdateTs = 0;
+let currentBucket = null;
 let openClusterN = null;
 let wheelClockInterval = null;
 
@@ -402,8 +394,41 @@ function formatRealtime(){
   return `${dateStr}, ${timeStr}`;
 }
 
-function randRange(min, max, decimals){
-  const v = Math.random() * (max - min) + min;
+// Deterministic PRNG so every device shows identical data for the same
+// farmer during the same 3-hour window, without needing a backend or
+// localStorage — it's purely a function of the current time bucket.
+function hashSeed(str){
+  let h = 1779033703 ^ str.length;
+  for(let i = 0; i < str.length; i++){
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^= h >>> 16) >>> 0;
+}
+
+function mulberry32(seed){
+  let a = seed;
+  return function(){
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function getFarmerKey(){
+  const params = new URLSearchParams(location.search);
+  return params.get('mitra') || params.get('code') || 'demo';
+}
+
+function currentTimeBucket(){
+  return Math.floor(Date.now() / REFRESH_INTERVAL_MS);
+}
+
+function randRange(rng, min, max, decimals){
+  const v = rng() * (max - min) + min;
   return decimals ? +v.toFixed(decimals) : Math.round(v);
 }
 
@@ -422,19 +447,19 @@ const STATUS_PARAM_RANGES = {
   },
 };
 
-function pickClusterStatus(){
-  const r = Math.random();
-  return r < 0.55 ? 'good' : r < 0.85 ? 'needs_attention' : 'urgent';
+function pickClusterStatus(rng){
+  const r = rng();
+  return r < 0.75 ? 'good' : r < 0.93 ? 'needs_attention' : 'urgent';
 }
 
-function generateClusterData(){
+function generateClusterData(rng){
   return CLUSTER_DIRECTIONS.map(dir => {
-    const status = pickClusterStatus();
+    const status = pickClusterStatus(rng);
     const ranges = STATUS_PARAM_RANGES[status];
     const cl = { n: dir.n, en: dir.en, gu: dir.gu, status };
     PARAMS.forEach(p => {
       const [min, max] = ranges[p.key];
-      cl[p.key] = randRange(min, max, p.isPH ? 1 : 0);
+      cl[p.key] = randRange(rng, min, max, p.isPH ? 1 : 0);
     });
     return cl;
   });
@@ -456,30 +481,21 @@ function generateAlerts(clusters){
   return alerts;
 }
 
-function monitoringStorageKey(){
-  const params = new URLSearchParams(location.search);
-  const key = params.get('mitra') || params.get('code') || 'demo';
-  return 'agri360_monitoring_' + key;
-}
-
-function regenerateMonitoringData(persist){
-  CLUSTERS = generateClusterData();
-  ALERTS = generateAlerts(CLUSTERS);
-  lastUpdateTs = Date.now();
-  if(persist !== false){
-    localStorage.setItem(monitoringStorageKey(), JSON.stringify({ timestamp:lastUpdateTs, clusters:CLUSTERS }));
-  }
-}
-
 function loadMonitoringData(){
-  let stored = null;
-  try{ stored = JSON.parse(localStorage.getItem(monitoringStorageKey())); }catch(e){}
-  if(stored && Array.isArray(stored.clusters) && (Date.now() - stored.timestamp) < REFRESH_INTERVAL_MS){
-    CLUSTERS = stored.clusters;
-    ALERTS = generateAlerts(CLUSTERS);
-    lastUpdateTs = stored.timestamp;
-  } else {
-    regenerateMonitoringData();
+  currentBucket = currentTimeBucket();
+  const rng = mulberry32(hashSeed(getFarmerKey() + '_' + currentBucket));
+  CLUSTERS = generateClusterData(rng);
+  ALERTS = generateAlerts(CLUSTERS);
+  lastUpdateTs = currentBucket * REFRESH_INTERVAL_MS;
+}
+
+function checkForScheduledUpdate(){
+  if(currentTimeBucket() === currentBucket) return;
+  loadMonitoringData();
+  renderClusters();
+  renderFarmStatus();
+  if(openClusterN && CLUSTERS.find(c => c.n === openClusterN)){
+    openCluster(openClusterN);
   }
 }
 
@@ -721,15 +737,8 @@ function renderFarmStatus(){
     </div>`;
 }
 
-function formatDate(iso){
-  if(!iso) return 'Not provided';
-  const d = new Date(iso + 'T00:00:00');
-  if(isNaN(d)) return iso;
-  return d.toLocaleDateString('en-GB', { day:'2-digit', month:'long', year:'numeric' });
-}
-
 const DEMO_FARMER = {
-  code:'DEMO', farmId:'FM-2025-00125', mitraCardNumber:'MITRA-0000',
+  code:'GJ-06-002-001-003', farmId:'FM-2025-00125', mitraCardNumber:'GJ-06-002-001-003',
   email:'ramesh.patel@example.com', name:'Rameshbhai Patel', gender:'Male', age:'42', mobile:'98765 43210',
   village:'Ambod, Mansa', district:'Gandhinagar', state:'Gujarat',
   proofType:'Aadhar Card', proofTypeOther:'', proofNumber:'XXXX XXXX 4210',
@@ -776,7 +785,6 @@ function renderFarmerProfile(farmer){
     ${profileGroup('Identity &amp; Contact', [
       detailItem('Farmer Name', fv(f.name)),
       detailItem('Farmer Code (NFC)', fv(f.code)),
-      detailItem('Farm ID', fv(f.farmId)),
       detailItem('Email', fv(f.email)),
       detailItem('Gender', fv(f.gender)),
       detailItem('Age', fv(f.age)),
@@ -810,8 +818,6 @@ function renderFarmerProfile(farmer){
       detailItem('Crops Cultivated (Past 3 Years)', fv(f.cropsPast3Years), true),
       detailItem('Current Crop', fv(f.crop)),
       detailItem('Crop Cycle Duration (approx.)', fv(f.cropCycleDuration)),
-      detailItem('Expected Harvest Date', formatDate(f.expectedHarvestDate)),
-      detailItem('Sowing Date', formatDate(f.sowingDate)),
       detailItem('Uses Pesticides', fv(f.usesPesticides)),
       f.usesPesticides === 'Yes' ? detailItem('Pesticide Name &amp; Purpose', fv(f.pesticideDetails), true) : '',
       detailItem('Nearby Farms Use Pesticides', fv(f.nearbyPesticides)),
@@ -851,23 +857,6 @@ function updateLastUpdatedText(){
   const updatedStr = new Date(lastUpdateTs).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
   document.getElementById('last-updated-text').textContent =
     `Last updated: ${updatedStr} · Next auto-update in ${h}h ${m}m`;
-}
-
-function refreshAll(){
-  regenerateMonitoringData();
-  renderClusters();
-  renderFarmStatus();
-  updateLastUpdatedText();
-  if(openClusterN && CLUSTERS.find(c => c.n === openClusterN)){
-    openCluster(openClusterN);
-  }
-}
-
-function manualRefresh(){
-  const btn = document.getElementById('refresh-btn');
-  btn.classList.add('spinning');
-  setTimeout(() => btn.classList.remove('spinning'), 600);
-  refreshAll();
 }
 
 function setLang(l){
@@ -927,7 +916,7 @@ renderFarmStatus();
 updateLastUpdatedText();
 renderWeather();
 setInterval(() => {
-  if(Date.now() - lastUpdateTs >= REFRESH_INTERVAL_MS) refreshAll();
+  checkForScheduledUpdate();
   updateLastUpdatedText();
 }, 30000);
 </script>
