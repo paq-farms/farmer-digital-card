@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAPL Milk Testing — Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f4ee;--surface:#ffffff;--ink:#16202e;--ink-2:#3b4656;--muted:#7a8494;--line:#e9e3d8;--line-2:#f1ece3;
+  --accent:#1e4d8c;--accent-hover:#173d70;--accent-soft:#e9f0f9;
+  --ok:#2f7d5b;--ok-soft:#e6f3ec;--warn:#a8650f;--warn-soft:#fbf0dc;--bad:#b42318;--bad-soft:#fdecea;
+  --radius:20px;--shadow:0 1px 2px rgba(22,32,46,.04),0 8px 28px -12px rgba(22,32,46,.12);
+}
+html{font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);min-height:100dvh}
+.serif{font-family:'Fraunces',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+
+.header{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px clamp(16px,3vw,32px);border-bottom:1px solid var(--line);background:rgba(255,255,255,.85);backdrop-filter:blur(8px)}
+.brand{display:flex;align-items:center;gap:16px;min-width:0}
+.logo{height:34px;width:auto;mix-blend-mode:multiply}
+.brand-tag{font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:5px 10px;border-radius:999px;white-space:nowrap}
+.header-right{display:flex;align-items:center;gap:16px}
+.clock{font-size:13px;color:var(--muted);text-align:right;white-space:nowrap}
+.clock b{color:var(--ink);font-weight:600}
+
+.main{max-width:1180px;margin:0 auto;padding:28px clamp(16px,3vw,32px) 60px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:24px}
+.card.full{grid-column:1/-1}
+.card-title{font-size:22px;font-weight:500;letter-spacing:-.01em}
+.card-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:20px}
+
+.field label{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:600;color:var(--ink-2);margin-bottom:6px;letter-spacing:.02em}
+.input-wrap{position:relative}
+.input-wrap input{width:100%;padding:12px 64px 12px 14px;border:1.5px solid var(--line);border-radius:12px;font:inherit;font-size:17px;font-weight:500;font-variant-numeric:tabular-nums;background:#fff;color:var(--ink);transition:border-color .15s,box-shadow .15s}
+.input-wrap input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 4px var(--accent-soft)}
+.input-wrap .unit{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-size:13px;color:var(--muted);pointer-events:none}
+.field .hint{font-size:11.5px;color:var(--muted);margin-top:5px}
+.field.text .input-wrap input{padding-right:14px;font-size:15px}
+
+.meta-fields{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px 18px;padding-bottom:20px;border-bottom:1px solid var(--line-2)}
+.params{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 18px;margin-top:20px}
+.chip{font-size:10.5px;font-weight:600;letter-spacing:.04em;padding:3px 8px;border-radius:999px;background:var(--line-2);color:var(--muted);visibility:hidden}
+.chip.show{visibility:visible}
+.chip.normal{background:var(--ok-soft);color:var(--ok)}
+.chip.low,.chip.high{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+
+.actions{display:flex;gap:10px;margin-top:24px;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 20px;border-radius:12px;border:1px solid transparent;font:inherit;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,color .15s}
+.btn svg{width:16px;height:16px}
+.btn-primary{background:var(--accent);color:#fff}
+.btn-primary:hover{background:var(--accent-hover)}
+.btn-ghost{background:#fff;border-color:var(--line);color:var(--ink-2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+.btn-danger:hover{border-color:var(--bad);color:var(--bad)}
+
+/* Live preview */
+.live-head{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor}
+.live-head.idle{color:var(--muted)}
+.live-sample{font-size:20px;font-weight:500;margin-top:10px}
+.live-when{font-size:13px;color:var(--muted);margin-top:2px}
+.live-list{margin-top:18px;border-top:1px solid var(--line-2)}
+.live-row{display:flex;justify-content:space-between;align-items:baseline;padding:11px 0;border-bottom:1px solid var(--line-2);font-size:14px}
+.live-row span:first-child{color:var(--ink-2)}
+.live-row b{font-size:18px;font-weight:500}
+.live-row small{font-size:12px;color:var(--muted);margin-left:4px;font-family:'Inter'}
+.location{display:flex;gap:8px;align-items:flex-start;margin-top:18px;padding:12px 14px;border-radius:12px;background:var(--line-2);font-size:13px;color:var(--ink-2)}
+.location[hidden]{display:none}
+.location svg{width:16px;height:16px;color:var(--accent);flex-shrink:0;margin-top:1px}
+
+/* History */
+.table-wrap{overflow-x:auto;margin:0 -24px -24px;border-top:1px solid var(--line-2)}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:12px 16px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--line-2)}
+th{font-size:10.5px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);background:#fcfbf8}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2),th:nth-child(3),td:nth-child(3){text-align:left}
+td.loc{max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)}
+td:first-child{padding-left:24px;font-weight:600}
+th:first-child{padding-left:24px}
+td:last-child,th:last-child{padding-right:24px}
+tr.is-live td:first-child::after{content:"LIVE";margin-left:8px;font-size:9.5px;letter-spacing:.12em;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+td.flag{color:var(--warn);font-weight:600}
+td.flag-bad{color:var(--bad);font-weight:600}
+.row-actions{display:inline-flex;gap:6px}
+.empty{padding:28px 24px;text-align:center;color:var(--muted);font-size:14px}
+
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;font-weight:500;box-shadow:0 12px 30px -10px rgba(0,0,0,.4);transition:all .25s;display:flex;align-items:center;gap:8px}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.toast svg{width:16px;height:16px;color:#7fd3a8}
+
+@media(max-width:900px){.main{grid-template-columns:1fr}}
+@media(max-width:560px){
+  .params,.meta-fields{grid-template-columns:1fr}
+  .brand-tag,.clock{display:none}
+  .actions .btn{flex:1}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <div class="brand">
+    <img src="assets/logos/sapl-logo.png" alt="Sahastitva — the journey of mutualism" class="logo">
+    <span class="brand-tag">Milk Testing · Admin</span>
+  </div>
+  <div class="header-right">
+    <div class="clock"><b id="clock-time">--:--:--</b><br><span id="clock-date">&nbsp;</span></div>
+    <a class="btn btn-ghost" href="milk-history.html" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+      Sample history
+    </a>
+    <a class="btn btn-ghost" href="milk-live.html" target="_blank" rel="noopener">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+      Open live display
+    </a>
+  </div>
+</header>
+
+<main class="main">
+  <!-- Entry form -->
+  <form class="card" id="form" novalidate>
+    <div class="card-head">
+      <div>
+        <h1 class="card-title serif">New test result</h1>
+        <p class="card-sub">Enter the analyser readings and publish — the live display updates instantly.</p>
+      </div>
+    </div>
+
+    <div class="meta-fields">
+      <div class="field text">
+        <label for="location-input">Testing centre location</label>
+        <div class="input-wrap"><input id="location-input" name="location" autocomplete="off" required placeholder="e.g. Village, Taluka, District, State"></div>
+        <div class="hint">Shown on the live display for this result only.</div>
+      </div>
+      <div class="field text">
+        <label for="sampleId">Sample ID</label>
+        <div class="input-wrap"><input id="sampleId" name="sampleId" autocomplete="off" required></div>
+        <div class="hint">Auto-generated — you can overwrite it.</div>
+      </div>
+    </div>
+
+    <div class="params" id="params"></div>
+
+    <div class="actions">
+      <button class="btn btn-primary" type="submit">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+        Publish to live display
+      </button>
+      <button class="btn btn-ghost" type="button" id="reset-btn">Clear</button>
+    </div>
+  </form>
+
+  <!-- Currently live -->
+  <aside class="card">
+    <div class="live-head idle" id="live-head"><span class="dot"></span><span id="live-head-text">Nothing published yet</span></div>
+    <div class="live-sample serif" id="live-sample">—</div>
+    <div class="live-when" id="live-when">&nbsp;</div>
+    <div class="live-list" id="live-list"></div>
+    <div class="location" id="live-location" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <span id="location"></span>
+    </div>
+  </aside>
+
+  <!-- History -->
+  <section class="card full">
+    <div class="card-head">
+      <div>
+        <h2 class="card-title serif">Recent results</h2>
+        <p class="card-sub">A new result goes live as soon as it's published. Use "Show live" to show an earlier one. Last <span id="limit"></span> results are kept.</p>
+      </div>
+    </div>
+    <div class="table-wrap" id="history"></div>
+  </section>
+</main>
+
+<div class="toast" id="toast" role="status">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+  <span id="toast-text"></span>
+</div>
+
+<script src="assets/milk-storage.js"></script>
+<script>
+const form = document.getElementById('form');
+const paramsEl = document.getElementById('params');
+document.getElementById('limit').textContent = SAPL_MILK_HISTORY_LIMIT;
+
+// null = not tested, entered as "-" (or left blank).
+const isBlank = v => v === null || v === undefined || v === '';
+const fmt = (p, v) => isBlank(v) ? '-' : Number(v).toFixed(p.decimals);
+const parseValue = raw => {
+  const s = raw.trim();
+  if(s === '' || /^[-–—]$/.test(s)) return null;
+  return /^\d*\.?\d+$|^\d+\.$/.test(s) ? Number(s) : NaN;
+};
+const statusLabel = (p, s) => p.key === 'addedWater'
+  ? (s === 'normal' ? 'Not detected' : 'Detected')
+  : ({ normal: 'Normal', low: 'Below range', high: 'Above range' })[s];
+const chipClass = (p, s) => p.key === 'addedWater' && s !== 'normal' ? 'bad' : s;
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+
+// Parameter inputs
+SAPL_MILK_PARAMS.forEach(p => {
+  const max = p.key === 'addedWater' ? 100 : p.scaleMax;
+  const field = document.createElement('div');
+  field.className = 'field';
+  field.innerHTML = `
+    <label for="p-${p.key}">${p.label}${p.sub ? ` <span style="font-weight:400;color:var(--muted)">· ${p.sub}</span>` : ''}<span class="chip" id="chip-${p.key}"></span></label>
+    <div class="input-wrap"><input id="p-${p.key}" name="${p.key}" type="text" autocomplete="off" data-max="${max}" placeholder="0.${'0'.repeat(p.decimals)} or -"><span class="unit">${p.unit}</span></div>
+    <div class="hint">Enter "-" if not tested.</div>`;
+  paramsEl.appendChild(field);
+  const input = field.querySelector('input');
+  input.addEventListener('input', () => updateChip(p, input.value));
+});
+
+function updateChip(p, raw){
+  const chip = document.getElementById('chip-' + p.key);
+  const status = saplMilkStatus(p, parseValue(raw));
+  chip.className = 'chip' + (status ? ' show ' + chipClass(p, status) : '');
+  chip.textContent = status ? statusLabel(p, status) : '';
+}
+
+function resetForm(){
+  form.reset();
+  document.getElementById('sampleId').value = saplMilkGenerateSampleId();
+  SAPL_MILK_PARAMS.forEach(p => updateChip(p, ''));
+}
+
+document.getElementById('reset-btn').addEventListener('click', resetForm);
+
+form.addEventListener('submit', e => {
+  e.preventDefault();
+  const sampleIdEl = document.getElementById('sampleId');
+  const location = document.getElementById('location-input').value.trim().replace(/\s+/g, ' ');
+  const values = {};
+  for(const p of SAPL_MILK_PARAMS){
+    const input = document.getElementById('p-' + p.key);
+    const v = parseValue(input.value);
+    if(v !== null && (isNaN(v) || v > Number(input.dataset.max))){
+      input.focus();
+      showToast(`${p.label}: enter a number (0 – ${input.dataset.max}) or "-"`, true);
+      return;
+    }
+    values[p.key] = v;
+  }
+  const sampleId = sampleIdEl.value.trim() || saplMilkGenerateSampleId();
+  saplMilkPublish({
+    id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
+    sampleId,
+    location,
+    testedAt: new Date().toISOString(),
+    values
+  });
+  showToast(`${sampleId} is now live`);
+  resetForm();
+  renderAll();
+});
+
+// Currently-live panel + history
+function renderAll(){
+  const readings = saplMilkGetReadings();
+  const latest = saplMilkGetDisplayed();
+  const isEarlier = !!latest && latest.id !== readings[0].id;
+
+  const head = document.getElementById('live-head');
+  head.classList.toggle('idle', !latest);
+  document.getElementById('live-head-text').textContent = !latest ? 'Nothing published yet'
+    : isEarlier ? 'On live display · earlier sample' : 'Currently live';
+  document.getElementById('live-sample').textContent = latest ? latest.sampleId : '—';
+  document.getElementById('live-when').textContent = latest
+    ? `${saplFormatDateTime(new Date(latest.testedAt))} · ${saplRelativeTime(new Date(latest.testedAt))}` : ' ';
+  document.getElementById('live-list').innerHTML = latest ? SAPL_MILK_PARAMS.map(p =>
+    `<div class="live-row"><span>${p.label}</span><span><b class="serif">${fmt(p, latest.values[p.key])}</b>${isBlank(latest.values[p.key]) ? '' : `<small>${p.unit}</small>`}</span></div>`
+  ).join('') : '';
+  document.getElementById('live-location').hidden = !(latest && latest.location);
+  document.getElementById('location').textContent = latest && latest.location ? latest.location : '';
+
+  const history = document.getElementById('history');
+  if(!readings.length){
+    history.innerHTML = '<div class="empty">No results yet. Publish the first test result above.</div>';
+    return;
+  }
+  history.innerHTML = `<table>
+    <thead><tr><th>Sample</th><th>Tested at</th><th>Location</th>${SAPL_MILK_PARAMS.map(p => `<th>${p.label}</th>`).join('')}<th></th></tr></thead>
+    <tbody>${readings.map(r => `<tr class="${r.id === latest.id ? 'is-live' : ''}">
+      <td>${escapeHtml(r.sampleId)}</td>
+      <td>${saplFormatDateTime(new Date(r.testedAt))}</td>
+      <td class="loc" title="${escapeHtml(r.location || '')}">${escapeHtml(r.location || '—')}</td>
+      ${SAPL_MILK_PARAMS.map(p => {
+        const s = saplMilkStatus(p, r.values[p.key]);
+        const cls = s && s !== 'normal' ? (chipClass(p, s) === 'bad' ? 'flag-bad' : 'flag') : '';
+        return `<td class="${cls}">${fmt(p, r.values[p.key])}</td>`;
+      }).join('')}
+      <td><span class="row-actions">
+        ${r.id === latest.id ? '' : `<button class="btn btn-ghost btn-sm" data-act="show" data-id="${r.id}">Show live</button>`}
+        <button class="btn btn-ghost btn-sm btn-danger" data-act="delete" data-id="${r.id}">Delete</button>
+      </span></td>
+    </tr>`).join('')}</tbody></table>`;
+}
+
+document.getElementById('history').addEventListener('click', e => {
+  const btn = e.target.closest('button[data-act]');
+  if(!btn) return;
+  const readings = saplMilkGetReadings();
+  const r = readings.find(x => x.id === btn.dataset.id);
+  if(!r) return;
+  if(btn.dataset.act === 'delete'){
+    if(!confirm(`Delete result ${r.sampleId}?`)) return;
+    saplMilkDelete(r.id);
+    showToast(`${r.sampleId} deleted`);
+  }else{
+    saplMilkShowOnDisplay(r.id);
+    showToast(`${r.sampleId} is now on the live display`);
+  }
+  renderAll();
+});
+let toastTimer;
+function showToast(text, isError){
+  const t = document.getElementById('toast');
+  document.getElementById('toast-text').textContent = text;
+  t.querySelector('svg').style.display = isError ? 'none' : '';
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+}
+
+function tick(){
+  const now = new Date();
+  const t = saplTimeParts(now);
+  document.getElementById('clock-time').textContent = `${t.hms} ${t.ampm}`;
+  document.getElementById('clock-date').textContent = saplFormatDate(now);
+  setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+}
+
+resetForm();
+renderAll();
+saplMilkSubscribe(renderAll);
+setInterval(renderAll, 30000); // keep "x min ago" fresh
+tick();
+</script>
+</body>
+</html>

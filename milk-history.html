@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAPL Milk Quality — Sample History</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f4ee;--surface:#ffffff;--ink:#16202e;--ink-2:#3b4656;--muted:#7a8494;--line:#e9e3d8;--line-2:#f1ece3;
+  --accent:#1e4d8c;--accent-soft:#e9f0f9;
+  --radius:22px;--shadow:0 1px 2px rgba(22,32,46,.04),0 8px 28px -12px rgba(22,32,46,.12);
+}
+html{font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);min-height:100dvh;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(1200px 520px at 85% -10%,rgba(30,77,140,.07),transparent 60%),radial-gradient(900px 480px at -10% 110%,rgba(168,101,15,.05),transparent 60%)}
+.serif{font-family:'Fraunces',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);background:rgba(255,255,255,.7);backdrop-filter:blur(8px)}
+.logo{height:clamp(34px,4.2vw,52px);width:auto;display:block;mix-blend-mode:multiply}
+.clock{text-align:right;line-height:1.15}
+.clock-time{font-size:clamp(26px,3.2vw,40px);font-weight:500;letter-spacing:-.01em}
+.clock-time .ampm{font-family:'Inter';font-size:.42em;font-weight:600;letter-spacing:.08em;color:var(--muted);margin-left:6px;text-transform:uppercase}
+.clock-date{font-size:clamp(12px,1.1vw,14px);color:var(--muted);margin-top:4px;letter-spacing:.01em}
+
+/* Intro */
+.main{flex:1;width:100%;max-width:1440px;margin:0 auto;padding:clamp(20px,3.2vw,40px) clamp(16px,4vw,48px) 28px;display:flex;flex-direction:column;gap:clamp(20px,2.6vw,32px)}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 32px;flex-wrap:wrap}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.back{display:inline-flex;align-items:center;gap:6px;color:var(--accent);text-decoration:none}
+.back:hover{text-decoration:underline}
+.back svg{width:14px;height:14px}
+.title{font-size:clamp(30px,4vw,52px);font-weight:500;letter-spacing:-.02em;line-height:1.05;margin-top:12px}
+.title em{font-style:italic;color:var(--accent)}
+.summary{margin-top:12px;color:var(--ink-2);font-size:clamp(14px,1.2vw,16px)}
+
+.range{display:inline-flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px;box-shadow:var(--shadow)}
+.range button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--ink-2);padding:8px 16px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+.range button:hover{color:var(--accent)}
+.range button[aria-pressed="true"]{background:var(--accent);color:#fff}
+
+/* Trend cards */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,22px)}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(20px,2vw,28px);display:flex;flex-direction:column;gap:6px}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px;border-radius:var(--radius) var(--radius) 0 0;background:var(--accent)}
+.card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.card-label{font-size:clamp(18px,1.6vw,24px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.1}
+.card-sub{font-size:13px;color:var(--muted);margin-top:4px}
+.latest{text-align:right;white-space:nowrap}
+.latest-value{font-size:clamp(28px,2.6vw,40px);font-weight:500;letter-spacing:-.02em;line-height:1}
+.latest-unit{font-size:14px;font-weight:600;color:var(--ink-2);margin-left:4px}
+.latest-label{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:6px}
+.stats{display:flex;gap:18px;margin-top:10px;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.stats b{color:var(--ink);font-weight:600;margin-left:4px}
+.chart{position:relative;margin-top:10px;height:130px}
+.chart svg{display:block;overflow:visible}
+.tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;border-radius:10px;padding:7px 10px;font-size:12px;line-height:1.35;white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;z-index:2}
+.tip.show{opacity:1;transform:none}
+.tip b{font-weight:600}
+.tip span{color:#c9d3e0}
+
+.empty{grid-column:1/-1;text-align:center;padding:60px 20px;background:var(--surface);border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted)}
+.empty strong{display:block;font-size:18px;color:var(--ink);margin-bottom:6px}
+
+.footer{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:18px clamp(16px,4vw,48px) 24px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+
+@media(max-width:1080px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr}
+  .header{padding-block:16px}
+  .range{width:100%}
+  .range button{flex:1;padding:8px 6px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <img src="assets/logos/sapl-logo.png" alt="Sahastitva — the journey of mutualism" class="logo">
+  <div class="clock" aria-live="off">
+    <div class="clock-time serif"><span id="clock-hm">--:--:--</span><span class="ampm" id="clock-ampm"></span></div>
+    <div class="clock-date" id="clock-date">&nbsp;</div>
+  </div>
+</header>
+
+<main class="main">
+  <section class="intro">
+    <div>
+      <div class="eyebrow">
+        <a class="back" href="milk-live.html">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          Live display
+        </a>
+        <span>·</span> Sample History
+      </div>
+      <h1 class="title serif">Milk Quality <em>Trends</em></h1>
+      <p class="summary" id="summary">&nbsp;</p>
+    </div>
+    <div class="range" role="group" aria-label="Samples to show">
+      <button type="button" data-range="today" aria-pressed="true">Today</button>
+      <button type="button" data-range="last10" aria-pressed="false">Last 10</button>
+      <button type="button" data-range="all" aria-pressed="false">All</button>
+    </div>
+  </section>
+
+  <section class="grid" id="grid"></section>
+</main>
+
+<footer class="footer">
+  <span>Each point is one published sample, oldest on the left. Gaps mark values entered as "-". Updates automatically.</span>
+</footer>
+
+<script src="assets/milk-storage.js"></script>
+<script>
+const grid = document.getElementById('grid');
+const CHART_H = 130, PAD = { t: 12, r: 12, b: 24, l: 12 };
+const css = getComputedStyle(document.documentElement);
+const ACCENT = css.getPropertyValue('--accent').trim(), LINE = css.getPropertyValue('--line').trim(), MUTED = css.getPropertyValue('--muted').trim();
+let range = 'today';
+
+const fmt = (p, v) => Number(v).toFixed(p.decimals);
+const istDay = d => new Intl.DateTimeFormat('en-CA', { timeZone: SAPL_TIMEZONE }).format(d);
+const istTime = d => new Intl.DateTimeFormat('en-IN', { timeZone: SAPL_TIMEZONE, hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
+const numOrNull = raw => {
+  const n = raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
+  return isNaN(n) ? null : n;
+};
+const escapeHtml = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' })[c]);
+
+// Samples in the selected range, oldest first by test time.
+function selectedSamples(){
+  let readings = saplMilkGetReadings().slice().sort((a, b) => new Date(b.testedAt) - new Date(a.testedAt));
+  if(range === 'today'){
+    const today = istDay(new Date());
+    readings = readings.filter(r => istDay(new Date(r.testedAt)) === today);
+  }else if(range === 'last10'){
+    readings = readings.slice(0, 10);
+  }
+  return readings.slice().sort((a, b) => new Date(a.testedAt) - new Date(b.testedAt));
+}
+
+function render(){
+  const samples = selectedSamples();
+  const rangeName = { today: 'today', last10: 'in the last 10', all: 'stored' }[range];
+  document.getElementById('summary').textContent = samples.length
+    ? `${samples.length} sample${samples.length === 1 ? '' : 's'} ${rangeName} · ${saplFormatDateTime(new Date(samples[0].testedAt))} to ${saplFormatDateTime(new Date(samples[samples.length - 1].testedAt))}`
+    : `No samples ${rangeName === 'stored' ? 'stored yet' : rangeName}.`;
+
+  if(!samples.length){
+    grid.innerHTML = `<div class="empty"><strong>No samples to show</strong>${range === 'today' ? 'Nothing has been published today. Try “Last 10” or “All”.' : 'Publish a result from the admin panel and it will appear here.'}</div>`;
+    return;
+  }
+
+  grid.innerHTML = '';
+  SAPL_MILK_PARAMS.forEach(p => grid.appendChild(buildCard(p, samples)));
+}
+
+function buildCard(p, samples){
+  const values = samples.map(s => numOrNull(s.values[p.key]));
+  const present = values.filter(v => v !== null);
+  const last = values[values.length - 1];
+  const card = document.createElement('article');
+  card.className = 'card';
+
+  const stats = present.length
+    ? `<span>Min<b>${fmt(p, Math.min(...present))}</b></span><span>Avg<b>${fmt(p, present.reduce((a, b) => a + b, 0) / present.length)}</b></span><span>Max<b>${fmt(p, Math.max(...present))}</b></span>`
+    : '<span>No values in this range</span>';
+
+  card.innerHTML = `
+    <div class="card-head">
+      <div><div class="card-label">${p.label}</div>${p.sub ? `<div class="card-sub">${p.sub}</div>` : ''}</div>
+      <div class="latest">
+        <span class="latest-value serif">${last === null ? '-' : fmt(p, last)}</span>${last === null ? '' : `<span class="latest-unit">${p.unit}</span>`}
+        <div class="latest-label">Latest</div>
+      </div>
+    </div>
+    <div class="stats">${stats}</div>
+    <div class="chart"><div class="tip"></div></div>`;
+
+  // Draw once the card is in the DOM and has a width.
+  requestAnimationFrame(() => drawChart(card.querySelector('.chart'), p, samples, values));
+  return card;
+}
+
+function drawChart(box, p, samples, values){
+  const W = box.clientWidth, H = CHART_H;
+  if(!W) return;
+  const present = values.filter(v => v !== null);
+  const n = values.length;
+  let lo = present.length ? Math.min(...present) : 0, hi = present.length ? Math.max(...present) : 1;
+  const span = (hi - lo) || Math.max(Math.abs(hi) * 0.1, 1);
+  lo -= span * 0.2; hi += span * 0.2;
+
+  const X = i => n === 1 ? W / 2 : PAD.l + i * (W - PAD.l - PAD.r) / (n - 1);
+  const Y = v => PAD.t + (1 - (v - lo) / (hi - lo)) * (H - PAD.t - PAD.b);
+  const base = H - PAD.b;
+
+  // Break the line wherever a value is "-".
+  const segments = [];
+  let cur = [];
+  values.forEach((v, i) => {
+    if(v === null){ if(cur.length) segments.push(cur); cur = []; }
+    else cur.push(`${X(i).toFixed(1)},${Y(v).toFixed(1)}`);
+  });
+  if(cur.length) segments.push(cur);
+
+  const area = segments.filter(s => s.length > 1).map(s =>
+    `<polygon points="${s[0].split(',')[0]},${base} ${s.join(' ')} ${s[s.length - 1].split(',')[0]},${base}" fill="${ACCENT}" opacity=".07"/>`).join('');
+  const lines = segments.filter(s => s.length > 1).map(s =>
+    `<polyline points="${s.join(' ')}" fill="none" stroke="${ACCENT}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>`).join('');
+  const r = n > 40 ? 2 : 3;
+  const dots = values.map((v, i) => v === null
+    ? `<text x="${X(i)}" y="${base - 4}" text-anchor="middle" font-size="12" fill="${MUTED}">-</text>`
+    : `<circle cx="${X(i)}" cy="${Y(v)}" r="${i === n - 1 ? 5 : r}" fill="${ACCENT}" stroke="#fff" stroke-width="2"/>`).join('');
+  const hitW = Math.max(12, (W - PAD.l - PAD.r) / Math.max(n - 1, 1));
+  const hits = values.map((v, i) => `<rect data-i="${i}" x="${X(i) - hitW / 2}" y="0" width="${hitW}" height="${H}" fill="transparent"/>`).join('');
+  const firstT = istTime(new Date(samples[0].testedAt)), lastT = istTime(new Date(samples[n - 1].testedAt));
+
+  const svgNS = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${p.label} across ${n} samples">
+    <line x1="${PAD.l}" x2="${W - PAD.r}" y1="${base}" y2="${base}" stroke="${LINE}" stroke-width="1"/>
+    <line class="cross" x1="0" x2="0" y1="${PAD.t - 6}" y2="${base}" stroke="${MUTED}" stroke-width="1" stroke-dasharray="3 3" opacity="0"/>
+    ${area}${lines}${dots}
+    <text x="${PAD.l}" y="${H - 4}" font-size="11" fill="${MUTED}">${n === 1 ? '' : firstT}</text>
+    <text x="${n === 1 ? W / 2 : W - PAD.r}" y="${H - 4}" text-anchor="${n === 1 ? 'middle' : 'end'}" font-size="11" fill="${MUTED}">${lastT}</text>
+    ${hits}
+  </svg>`;
+  const tip = box.querySelector('.tip');
+  box.insertAdjacentHTML('afterbegin', svgNS);
+  const cross = box.querySelector('.cross');
+
+  box.querySelectorAll('rect[data-i]').forEach(rect => {
+    rect.addEventListener('mouseenter', () => {
+      const i = +rect.dataset.i, s = samples[i], v = values[i];
+      tip.innerHTML = `<b>${escapeHtml(s.sampleId)}</b> · ${v === null ? '-' : fmt(p, v) + ' ' + p.unit}<br><span>${saplFormatDateTime(new Date(s.testedAt))}${s.location ? ' · ' + escapeHtml(s.location) : ''}</span>`;
+      cross.setAttribute('x1', X(i)); cross.setAttribute('x2', X(i)); cross.setAttribute('opacity', 1);
+      tip.classList.add('show');
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.min(Math.max(X(i) - tw / 2, 0), W - tw) + 'px';
+      tip.style.top = (Math.max(0, (v === null ? base : Y(v)) - 54)) + 'px';
+    });
+    rect.addEventListener('mouseleave', () => { tip.classList.remove('show'); cross.setAttribute('opacity', 0); });
+  });
+}
+
+document.querySelectorAll('.range button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    range = btn.dataset.range;
+    document.querySelectorAll('.range button').forEach(b => b.setAttribute('aria-pressed', String(b === btn)));
+    render();
+  });
+});
+
+// Redraw charts when the layout width changes.
+let lastWidth = grid.clientWidth;
+new ResizeObserver(() => {
+  if(grid.clientWidth !== lastWidth){ lastWidth = grid.clientWidth; render(); }
+}).observe(grid);
+
+// Clock — ticks on each wall-clock second, always in IST. Re-render at midnight so "Today" rolls over.
+let lastDay = istDay(new Date());
+function tick(){
+  const now = new Date();
+  const parts = saplTimeParts(now);
+  document.getElementById('clock-hm').textContent = parts.hms;
+  document.getElementById('clock-ampm').textContent = parts.ampm;
+  document.getElementById('clock-date').textContent = saplFormatDate(now);
+  const day = istDay(now);
+  if(day !== lastDay){ lastDay = day; render(); }
+  setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+}
+
+render();
+saplMilkSubscribe(render);
+tick();
+</script>
+</body>
+</html>

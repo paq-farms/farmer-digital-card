@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAPL Milk Quality — Live</title>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#f7f4ee;--surface:#ffffff;--ink:#16202e;--ink-2:#3b4656;--muted:#7a8494;--line:#e9e3d8;--line-2:#f1ece3;
+  --accent:#1e4d8c;--accent-soft:#e9f0f9;
+  --radius:22px;--shadow:0 1px 2px rgba(22,32,46,.04),0 8px 28px -12px rgba(22,32,46,.12);
+}
+html{font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{background:var(--bg);color:var(--ink);min-height:100dvh;display:flex;flex-direction:column}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
+  background:radial-gradient(1200px 520px at 85% -10%,rgba(30,77,140,.07),transparent 60%),radial-gradient(900px 480px at -10% 110%,rgba(168,101,15,.05),transparent 60%)}
+.serif{font-family:'Fraunces',Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:22px clamp(16px,4vw,48px);border-bottom:1px solid var(--line);background:rgba(255,255,255,.7);backdrop-filter:blur(8px)}
+.logo{height:clamp(34px,4.2vw,52px);width:auto;display:block;mix-blend-mode:multiply}
+.clock{text-align:right;line-height:1.15}
+.clock-time{font-size:clamp(26px,3.2vw,40px);font-weight:500;letter-spacing:-.01em}
+.clock-time .ampm{font-family:'Inter';font-size:.42em;font-weight:600;letter-spacing:.08em;color:var(--muted);margin-left:6px;text-transform:uppercase}
+.clock-date{font-size:clamp(12px,1.1vw,14px);color:var(--muted);margin-top:4px;letter-spacing:.01em}
+
+/* Intro strip */
+.main{flex:1;width:100%;max-width:1440px;margin:0 auto;padding:clamp(20px,3.2vw,40px) clamp(16px,4vw,48px) 28px;display:flex;flex-direction:column;gap:clamp(20px,2.6vw,32px)}
+.intro{display:flex;align-items:flex-end;justify-content:space-between;gap:20px 32px;flex-wrap:wrap}
+.eyebrow{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--accent)}
+.live-pill{display:inline-flex;align-items:center;gap:7px;padding:5px 11px 5px 9px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-size:11px;letter-spacing:.14em}
+.live-dot{width:8px;height:8px;border-radius:50%;background:currentColor;position:relative}
+.live-dot::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid currentColor;opacity:0;animation:ping 2s ease-out infinite}
+.live-pill.idle{background:var(--line-2);color:var(--muted)}
+.live-pill.idle .live-dot::after{animation:none}
+@keyframes ping{0%{transform:scale(.6);opacity:.7}100%{transform:scale(1.8);opacity:0}}
+.title{font-size:clamp(30px,4vw,52px);font-weight:500;letter-spacing:-.02em;line-height:1.05;margin-top:12px}
+.title em{font-style:italic;color:var(--accent)}
+.location{display:flex;align-items:center;gap:8px;margin-top:12px;color:var(--ink-2);font-size:clamp(14px,1.2vw,16px)}
+.location[hidden]{display:none}
+.location svg{width:17px;height:17px;color:var(--accent);flex-shrink:0}
+
+.intro-side{display:flex;flex-direction:column;align-items:flex-end;gap:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.finder{display:flex;gap:6px}
+.finder input{width:200px;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font:inherit;font-size:13px;font-weight:500;background:var(--surface);color:var(--ink);text-transform:uppercase}
+.finder input::placeholder{text-transform:none;color:var(--muted)}
+.finder input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.finder-btn{padding:8px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--accent);color:#fff;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+.finder-btn.ghost{background:var(--surface);color:var(--accent)}
+.finder-btn[hidden]{display:none}
+.finder-msg{font-size:12px;color:#b42318;min-height:0}
+.finder-msg:empty{display:none}
+.live-pill.lookup{background:#fbf0dc;color:#a8650f}
+.live-pill.lookup .live-dot::after{animation:none}
+.meta{display:flex;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
+.meta-item{padding:14px 22px;min-width:0}
+.meta-item + .meta-item{border-left:1px solid var(--line)}
+.meta-label{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.meta-value{font-size:17px;font-weight:600;margin-top:5px;white-space:nowrap}
+.meta-sub{font-size:12px;color:var(--muted);margin-top:2px}
+
+/* Parameter grid */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(14px,1.6vw,22px)}
+.card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:clamp(20px,2vw,28px);display:flex;flex-direction:column;gap:18px;overflow:hidden;transition:border-color .4s}
+.card::before{content:"";position:absolute;inset:0 0 auto;height:3px;background:var(--line-2);transition:background .4s}
+.card[data-filled]::before{background:var(--accent)}
+.card.flash{animation:flash 1.6s ease-out}
+@keyframes flash{0%{box-shadow:0 0 0 0 rgba(30,77,140,.35),var(--shadow);border-color:var(--accent)}100%{box-shadow:0 0 0 18px rgba(30,77,140,0),var(--shadow)}}
+
+.card-label{font-size:clamp(20px,1.9vw,28px);font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);line-height:1.1}
+.card-sub{font-size:clamp(13px,1.1vw,15px);color:var(--muted);margin-top:5px}
+
+.value-row{display:flex;align-items:baseline;gap:12px;margin-top:auto}
+.value{font-size:clamp(44px,4.6vw,72px);font-weight:500;line-height:.95;letter-spacing:-.03em;color:var(--ink)}
+.value.empty{color:var(--ink-2)}
+.value.empty + .unit{display:none}
+.unit{font-size:clamp(16px,1.4vw,22px);font-weight:600;color:var(--ink-2)}
+
+.footer{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:18px clamp(16px,4vw,48px) 24px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
+.footer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.fs-btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;color:var(--ink-2);cursor:pointer}
+.fs-btn:hover{border-color:var(--accent);color:var(--accent)}
+.fs-btn svg{width:14px;height:14px}
+
+@media(max-width:1080px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:640px){
+  .grid{grid-template-columns:1fr}
+  .header{padding-block:16px}
+  .intro-side{width:100%;align-items:stretch}
+  .finder input{flex:1;width:auto;min-width:0}
+  .meta{width:100%}
+  .meta-item{flex:1;padding:12px 14px}
+  .meta-value{font-size:15px;white-space:normal}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="header">
+  <img src="assets/logos/sapl-logo.png" alt="Sahastitva — the journey of mutualism" class="logo">
+  <div class="clock" aria-live="off">
+    <div class="clock-time serif"><span id="clock-hm">--:--:--</span><span class="ampm" id="clock-ampm"></span></div>
+    <div class="clock-date" id="clock-date">&nbsp;</div>
+  </div>
+</header>
+
+<main class="main">
+  <section class="intro">
+    <div>
+      <div class="eyebrow">
+        <span class="live-pill idle" id="live-pill"><span class="live-dot"></span><span id="live-text">AWAITING DATA</span></span>
+        Milk Testing Centre
+      </div>
+      <h1 class="title serif">Milk Quality <em>Analysis</em></h1>
+      <div class="location" id="location-row" hidden>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+        <span id="location"></span>
+      </div>
+    </div>
+    <div class="intro-side">
+      <form class="finder" id="finder" novalidate>
+        <label for="finder-input" class="sr-only">Sample ID</label>
+        <input id="finder-input" placeholder="Enter Sample ID" autocomplete="off" spellcheck="false">
+        <button type="submit" class="finder-btn">Show</button>
+        <button type="button" class="finder-btn ghost" id="back-live" hidden>Back to live</button>
+      </form>
+      <div class="finder-msg" id="finder-msg" role="status"></div>
+      <div class="meta">
+        <div class="meta-item">
+          <div class="meta-label">Sample ID</div>
+          <div class="meta-value" id="sample-id">—</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">Last Tested</div>
+          <div class="meta-value" id="tested-at">—</div>
+          <div class="meta-sub" id="tested-ago">&nbsp;</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="grid" id="grid" aria-live="polite"></section>
+</main>
+
+<footer class="footer">
+  <span>Values are entered by the SAPL testing laboratory and update here automatically.</span>
+  <span class="footer-actions">
+  <a class="fs-btn" href="milk-history.html">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+    Sample history
+  </a>
+  <button class="fs-btn" id="fs-btn" type="button">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+    Full screen
+  </button>
+  </span>
+</footer>
+
+<script src="assets/milk-storage.js"></script>
+<script>
+const grid = document.getElementById('grid');
+
+function fmt(param, v){ return Number(v).toFixed(param.decimals); }
+
+// Build the six static cards once; live updates only change their contents.
+SAPL_MILK_PARAMS.forEach(p => {
+  const card = document.createElement('article');
+  card.className = 'card';
+  card.dataset.key = p.key;
+  card.innerHTML = `
+    <div><div class="card-label">${p.label}</div><div class="card-sub">${p.sub || '&nbsp;'}</div></div>
+    <div class="value-row"><span class="value serif empty">-</span><span class="unit">${p.unit}</span></div>`;
+  grid.appendChild(card);
+});
+
+const prevValues = {};
+const animFrames = {};
+
+function stopAnimation(key){
+  if(animFrames[key]){ cancelAnimationFrame(animFrames[key]); delete animFrames[key]; }
+}
+
+function animateNumber(el, p, from, to){
+  stopAnimation(p.key);
+  if(from === undefined || from === null || isNaN(from) || matchMedia('(prefers-reduced-motion: reduce)').matches){
+    el.textContent = fmt(p, to); return;
+  }
+  const start = performance.now(), dur = 900;
+  const step = now => {
+    const t = Math.min(1, (now - start) / dur), e = 1 - Math.pow(1 - t, 3);
+    el.textContent = fmt(p, from + (to - from) * e);
+    if(t < 1) animFrames[p.key] = requestAnimationFrame(step);
+    else delete animFrames[p.key];
+  };
+  animFrames[p.key] = requestAnimationFrame(step);
+}
+
+let latest = null;
+
+function render(reading, isUpdate){
+  latest = reading;
+  const pill = document.getElementById('live-pill');
+  pill.classList.toggle('idle', !reading);
+  pill.classList.toggle('lookup', !!lookupId);
+  document.getElementById('live-text').textContent = !reading ? 'AWAITING DATA' : lookupId ? 'SAMPLE LOOKUP' : 'LIVE';
+  document.getElementById('back-live').hidden = !lookupId;
+  document.getElementById('sample-id').textContent = reading ? reading.sampleId : '—';
+  const loc = reading && reading.location ? reading.location : '';
+  document.getElementById('location-row').hidden = !loc;
+  document.getElementById('location').textContent = loc;
+  document.getElementById('tested-at').textContent = reading ? saplFormatDateTime(new Date(reading.testedAt)) : '—';
+  renderAgo();
+
+  SAPL_MILK_PARAMS.forEach(p => {
+    const card = grid.querySelector(`[data-key="${p.key}"]`);
+    const valueEl = card.querySelector('.value');
+    const raw = reading ? reading.values[p.key] : null;
+    const num = raw === null || raw === undefined || raw === '' ? NaN : Number(raw);
+    const v = isNaN(num) ? null : num;
+
+    if(v !== null){
+      card.dataset.filled = '';
+      valueEl.classList.remove('empty');
+      animateNumber(valueEl, p, prevValues[p.key], v);
+    }else{
+      // Not tested / entered as "-" in the admin panel.
+      stopAnimation(p.key);
+      delete card.dataset.filled;
+      valueEl.classList.add('empty');
+      valueEl.textContent = '-';
+    }
+
+    if(isUpdate && v !== prevValues[p.key]){
+      card.classList.remove('flash'); void card.offsetWidth; card.classList.add('flash');
+    }
+    prevValues[p.key] = v;
+  });
+}
+
+function renderAgo(){
+  document.getElementById('tested-ago').textContent = latest ? saplRelativeTime(new Date(latest.testedAt)) : ' ';
+}
+
+// Clock — ticks on each wall-clock second, always in IST.
+function tick(){
+  const now = new Date();
+  const parts = saplTimeParts(now);
+  document.getElementById('clock-hm').textContent = parts.hms;
+  document.getElementById('clock-ampm').textContent = parts.ampm;
+  document.getElementById('clock-date').textContent = saplFormatDate(now);
+  renderAgo();
+  setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
+}
+
+document.getElementById('fs-btn').addEventListener('click', () => {
+  if(document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen?.();
+});
+
+/* Sample lookup: type a Sample ID to show that sample's result from the history
+   on this screen. A newly published result (or one chosen in the admin panel)
+   brings the screen back to live automatically. */
+let lookupId = null;
+const liveKey = () => (saplMilkGetReadings()[0] || {}).id + '|' + (saplMilkGetDisplayed() || {}).id;
+let lastLiveKey = liveKey();
+
+function current(){
+  if(lookupId){
+    const r = saplMilkGetReadings().find(x => x.id === lookupId);
+    if(r) return r;
+    lookupId = null; // looked-up sample was deleted
+  }
+  return saplMilkGetDisplayed();
+}
+
+const finderInput = document.getElementById('finder-input');
+const finderMsg = document.getElementById('finder-msg');
+
+document.getElementById('finder').addEventListener('submit', e => {
+  e.preventDefault();
+  const wanted = finderInput.value.trim();
+  if(!wanted){ finderMsg.textContent = 'Enter a Sample ID.'; finderInput.focus(); return; }
+  const r = saplMilkFindBySampleId(wanted);
+  if(!r){ finderMsg.textContent = `No sample "${wanted.toUpperCase()}" found.`; finderInput.focus(); return; }
+  finderMsg.textContent = '';
+  finderInput.value = '';
+  finderInput.blur();
+  lookupId = r.id;
+  render(r, true);
+});
+
+finderInput.addEventListener('input', () => { finderMsg.textContent = ''; });
+
+document.getElementById('back-live').addEventListener('click', () => {
+  lookupId = null;
+  render(saplMilkGetDisplayed(), true);
+});
+
+render(current(), false);
+saplMilkSubscribe(() => {
+  const key = liveKey();
+  if(key !== lastLiveKey){ lastLiveKey = key; lookupId = null; }
+  render(current(), true);
+});
+tick();
+</script>
+</body>
+</html>
