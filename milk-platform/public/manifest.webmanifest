@@ -1,0 +1,10 @@
+{
+  "name": "Milk Data Collection & Monitoring Platform",
+  "short_name": "Milk Data",
+  "description": "Banas Dairy Milk Quality Analysis Project — sample collection, testing and B469 data",
+  "start_url": "/#/",
+  "display": "standalone",
+  "background_color": "#f4f6f7",
+  "theme_color": "#0f5c73",
+  "icons": [{ "src": "/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
