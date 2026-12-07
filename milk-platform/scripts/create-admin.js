@@ -18,7 +18,7 @@ if (!username || !password) {
   const rl = readline.createInterface({ input, output: screen, terminal: !!input.isTTY });
   const secret = async (q) => { output.write(q); muted = true; const v = await rl.question(''); muted = false; output.write('\n'); return v; };
   console.log(`Creating a Super Admin in the ${config.APP_ENV} database (${config.DB_FILE})`);
-  username ||= (await rl.question('Username: ')).trim();
+  username ||= (await rl.question('Username (letters, digits, . _ -; no spaces): ')).trim();
   name ||= (await rl.question('Full name: ')).trim();
   if (!password) {
     password = await secret('Password (min 10 chars, letters + numbers, not shown): ');
@@ -26,6 +26,7 @@ if (!username || !password) {
   }
   rl.close();
 }
+if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username || '')) { console.error('Username must be 3–40 characters: letters, digits, . _ - (no spaces)'); process.exit(1); }
 const err = validatePasswordStrength(password);
 if (err) { console.error(err); process.exit(1); }
 if (get('SELECT 1 AS x FROM users WHERE username = ?', username)) { console.error('Username already exists'); process.exit(1); }
