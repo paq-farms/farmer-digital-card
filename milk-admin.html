@@ -83,7 +83,7 @@ td.loc{max-width:220px;overflow:hidden;text-overflow:ellipsis;color:var(--ink-2)
 td:first-child{padding-left:24px;font-weight:600}
 th:first-child{padding-left:24px}
 td:last-child,th:last-child{padding-right:24px}
-tr.is-live td:first-child::after{content:"LIVE";margin-left:8px;font-size:9.5px;letter-spacing:.12em;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
+tr.is-live td:first-child::after{content:"LATEST";margin-left:8px;font-size:9.5px;letter-spacing:.12em;padding:2px 6px;border-radius:999px;background:var(--accent-soft);color:var(--accent)}
 td.flag{color:var(--warn);font-weight:600}
 td.flag-bad{color:var(--bad);font-weight:600}
 .row-actions{display:inline-flex;gap:6px}
@@ -127,7 +127,7 @@ td.flag-bad{color:var(--bad);font-weight:600}
     <div class="card-head">
       <div>
         <h1 class="card-title serif">New test result</h1>
-        <p class="card-sub">Enter the analyser readings and publish — the live display updates instantly.</p>
+        <p class="card-sub">Enter the analyser readings and publish. The result appears on the live page when its Sample ID is entered there.</p>
       </div>
     </div>
 
@@ -135,7 +135,7 @@ td.flag-bad{color:var(--bad);font-weight:600}
       <div class="field text">
         <label for="location-input">Testing centre location</label>
         <div class="input-wrap"><input id="location-input" name="location" autocomplete="off" required placeholder="e.g. Village, Taluka, District, State"></div>
-        <div class="hint">Shown on the live display for this result only.</div>
+        <div class="hint">Shown on the live page with this result only.</div>
       </div>
       <div class="field text">
         <label for="sampleId">Sample ID</label>
@@ -149,7 +149,7 @@ td.flag-bad{color:var(--bad);font-weight:600}
     <div class="actions">
       <button class="btn btn-primary" type="submit">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
-        Publish to live display
+        Publish result
       </button>
       <button class="btn btn-ghost" type="button" id="reset-btn">Clear</button>
     </div>
@@ -172,7 +172,7 @@ td.flag-bad{color:var(--bad);font-weight:600}
     <div class="card-head">
       <div>
         <h2 class="card-title serif">Recent results</h2>
-        <p class="card-sub">A new result goes live as soon as it's published. Use "Show live" to show an earlier one. Last <span id="limit"></span> results are kept.</p>
+        <p class="card-sub">Newest first. Enter any Sample ID on the live page to show its result. Last <span id="limit"></span> results are kept.</p>
       </div>
     </div>
     <div class="table-wrap" id="history"></div>
@@ -256,21 +256,19 @@ form.addEventListener('submit', e => {
     testedAt: new Date().toISOString(),
     values
   });
-  showToast(`${sampleId} is now live`);
+  showToast(`${sampleId} saved. Enter this ID on the live page to view it.`);
   resetForm();
   renderAll();
 });
 
-// Currently-live panel + history
+// Latest-result panel + history
 function renderAll(){
   const readings = saplMilkGetReadings();
-  const latest = saplMilkGetDisplayed();
-  const isEarlier = !!latest && latest.id !== readings[0].id;
+  const latest = readings[0] || null;
 
   const head = document.getElementById('live-head');
   head.classList.toggle('idle', !latest);
-  document.getElementById('live-head-text').textContent = !latest ? 'Nothing published yet'
-    : isEarlier ? 'On live display · earlier sample' : 'Currently live';
+  document.getElementById('live-head-text').textContent = latest ? 'Latest published' : 'Nothing published yet';
   document.getElementById('live-sample').textContent = latest ? latest.sampleId : '—';
   document.getElementById('live-when').textContent = latest
     ? `${saplFormatDateTime(new Date(latest.testedAt))} · ${saplRelativeTime(new Date(latest.testedAt))}` : ' ';
@@ -297,7 +295,6 @@ function renderAll(){
         return `<td class="${cls}">${fmt(p, r.values[p.key])}</td>`;
       }).join('')}
       <td><span class="row-actions">
-        ${r.id === latest.id ? '' : `<button class="btn btn-ghost btn-sm" data-act="show" data-id="${r.id}">Show live</button>`}
         <button class="btn btn-ghost btn-sm btn-danger" data-act="delete" data-id="${r.id}">Delete</button>
       </span></td>
     </tr>`).join('')}</tbody></table>`;
@@ -313,9 +310,6 @@ document.getElementById('history').addEventListener('click', e => {
     if(!confirm(`Delete result ${r.sampleId}?`)) return;
     saplMilkDelete(r.id);
     showToast(`${r.sampleId} deleted`);
-  }else{
-    saplMilkShowOnDisplay(r.id);
-    showToast(`${r.sampleId} is now on the live display`);
   }
   renderAll();
 });

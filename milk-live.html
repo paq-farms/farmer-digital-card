@@ -53,13 +53,11 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
 .finder-btn[hidden]{display:none}
 .finder-msg{font-size:12px;color:#b42318;min-height:0}
 .finder-msg:empty{display:none}
-.live-pill.lookup{background:#fbf0dc;color:#a8650f}
-.live-pill.lookup .live-dot::after{animation:none}
 .meta{display:flex;gap:0;background:var(--surface);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);overflow:hidden}
 .meta-item{padding:14px 22px;min-width:0}
 .meta-item + .meta-item{border-left:1px solid var(--line)}
 .meta-label{font-size:10.5px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-.meta-value{font-size:17px;font-weight:600;margin-top:5px;white-space:nowrap}
+.meta-value{font-size:17px;font-weight:600;margin-top:5px;white-space:nowrap;font-variant-numeric:tabular-nums}
 .meta-sub{font-size:12px;color:var(--muted);margin-top:2px}
 
 /* Parameter grid */
@@ -80,7 +78,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
 .unit{font-size:clamp(16px,1.4vw,22px);font-weight:600;color:var(--ink-2)}
 
 .footer{display:flex;justify-content:space-between;align-items:center;gap:12px 24px;flex-wrap:wrap;padding:18px clamp(16px,4vw,48px) 24px;font-size:12px;color:var(--muted);border-top:1px solid var(--line)}
-.footer-actions{display:flex;gap:8px;flex-wrap:wrap}
+.footer-actions{display:flex;gap:8px;flex-wrap:wrap;margin-left:auto}
 .fs-btn{text-decoration:none;display:inline-flex;align-items:center;gap:6px;background:none;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font:inherit;color:var(--ink-2);cursor:pointer}
 .fs-btn:hover{border-color:var(--accent);color:var(--accent)}
 .fs-btn svg{width:14px;height:14px}
@@ -112,7 +110,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
   <section class="intro">
     <div>
       <div class="eyebrow">
-        <span class="live-pill idle" id="live-pill"><span class="live-dot"></span><span id="live-text">AWAITING DATA</span></span>
+        <span class="live-pill idle" id="live-pill"><span class="live-dot"></span><span id="live-text">ENTER SAMPLE ID</span></span>
         Milk Testing Centre
       </div>
       <h1 class="title serif">Milk Quality <em>Analysis</em></h1>
@@ -126,7 +124,7 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
         <label for="finder-input" class="sr-only">Sample ID</label>
         <input id="finder-input" placeholder="Enter Sample ID" autocomplete="off" spellcheck="false">
         <button type="submit" class="finder-btn">Show</button>
-        <button type="button" class="finder-btn ghost" id="back-live" hidden>Back to live</button>
+        <button type="button" class="finder-btn ghost" id="clear-btn" hidden>Clear</button>
       </form>
       <div class="finder-msg" id="finder-msg" role="status"></div>
       <div class="meta">
@@ -137,7 +135,6 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
         <div class="meta-item">
           <div class="meta-label">Last Tested</div>
           <div class="meta-value" id="tested-at">—</div>
-          <div class="meta-sub" id="tested-ago">&nbsp;</div>
         </div>
       </div>
     </div>
@@ -147,7 +144,6 @@ body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:-1;
 </main>
 
 <footer class="footer">
-  <span>Values are entered by the SAPL testing laboratory and update here automatically.</span>
   <span class="footer-actions">
   <a class="fs-btn" href="milk-history.html">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
@@ -205,15 +201,13 @@ function render(reading, isUpdate){
   latest = reading;
   const pill = document.getElementById('live-pill');
   pill.classList.toggle('idle', !reading);
-  pill.classList.toggle('lookup', !!lookupId);
-  document.getElementById('live-text').textContent = !reading ? 'AWAITING DATA' : lookupId ? 'SAMPLE LOOKUP' : 'LIVE';
-  document.getElementById('back-live').hidden = !lookupId;
+  document.getElementById('live-text').textContent = reading ? 'SAMPLE RESULT' : 'ENTER SAMPLE ID';
+  document.getElementById('clear-btn').hidden = !reading;
   document.getElementById('sample-id').textContent = reading ? reading.sampleId : '—';
   const loc = reading && reading.location ? reading.location : '';
   document.getElementById('location-row').hidden = !loc;
   document.getElementById('location').textContent = loc;
-  document.getElementById('tested-at').textContent = reading ? saplFormatDateTime(new Date(reading.testedAt)) : '—';
-  renderAgo();
+  renderTestedAt();
 
   SAPL_MILK_PARAMS.forEach(p => {
     const card = grid.querySelector(`[data-key="${p.key}"]`);
@@ -241,8 +235,12 @@ function render(reading, isUpdate){
   });
 }
 
-function renderAgo(){
-  document.getElementById('tested-ago').textContent = latest ? saplRelativeTime(new Date(latest.testedAt)) : ' ';
+// While a sample is shown, "Last Tested" is the fixed time the page was last
+// refreshed (or Show was clicked). It does not tick; the header clock does.
+const stampFormat = new Intl.DateTimeFormat('en-IN', { timeZone: SAPL_TIMEZONE, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: true });
+let shownAt = new Date();
+function renderTestedAt(){
+  document.getElementById('tested-at').textContent = latest ? stampFormat.format(shownAt) : '—';
 }
 
 // Clock — ticks on each wall-clock second, always in IST.
@@ -252,7 +250,6 @@ function tick(){
   document.getElementById('clock-hm').textContent = parts.hms;
   document.getElementById('clock-ampm').textContent = parts.ampm;
   document.getElementById('clock-date').textContent = saplFormatDate(now);
-  renderAgo();
   setTimeout(tick, 1000 - (Date.now() % 1000) + 5);
 }
 
@@ -261,20 +258,27 @@ document.getElementById('fs-btn').addEventListener('click', () => {
   else document.documentElement.requestFullscreen?.();
 });
 
-/* Sample lookup: type a Sample ID to show that sample's result from the history
-   on this screen. A newly published result (or one chosen in the admin panel)
-   brings the screen back to live automatically. */
-let lookupId = null;
-const liveKey = () => (saplMilkGetReadings()[0] || {}).id + '|' + (saplMilkGetDisplayed() || {}).id;
-let lastLiveKey = liveKey();
+/* Sample lookup: every value shows "-" until a Sample ID is entered here; then
+   that sample's result is shown from the history. Publishing in the admin panel
+   only saves results, it never changes this screen by itself.
+   While a sample is shown, the page reloads every 2 seconds and shows the same
+   Sample ID again with freshly read data (the ID is kept for this tab). */
+const LOOKUP_KEY = 'sapl_milk_live_lookup';
+const REFRESH_MS = 2000;
+let lookupSampleId = null;
+try{ lookupSampleId = sessionStorage.getItem(LOOKUP_KEY); }catch(e){}
 
+function setLookup(sampleId){
+  lookupSampleId = sampleId;
+  try{
+    if(sampleId) sessionStorage.setItem(LOOKUP_KEY, sampleId);
+    else sessionStorage.removeItem(LOOKUP_KEY);
+  }catch(e){}
+}
+
+// Newest result for the entered Sample ID, or null when none is entered / it was deleted.
 function current(){
-  if(lookupId){
-    const r = saplMilkGetReadings().find(x => x.id === lookupId);
-    if(r) return r;
-    lookupId = null; // looked-up sample was deleted
-  }
-  return saplMilkGetDisplayed();
+  return lookupSampleId ? saplMilkFindBySampleId(lookupSampleId) : null;
 }
 
 const finderInput = document.getElementById('finder-input');
@@ -289,23 +293,28 @@ document.getElementById('finder').addEventListener('submit', e => {
   finderMsg.textContent = '';
   finderInput.value = '';
   finderInput.blur();
-  lookupId = r.id;
+  setLookup(r.sampleId);
+  shownAt = new Date();
   render(r, true);
 });
 
 finderInput.addEventListener('input', () => { finderMsg.textContent = ''; });
 
-document.getElementById('back-live').addEventListener('click', () => {
-  lookupId = null;
-  render(saplMilkGetDisplayed(), true);
+document.getElementById('clear-btn').addEventListener('click', () => {
+  setLookup(null);
+  render(null, true);
+  finderInput.focus();
 });
 
 render(current(), false);
-saplMilkSubscribe(() => {
-  const key = liveKey();
-  if(key !== lastLiveKey){ lastLiveKey = key; lookupId = null; }
-  render(current(), true);
-});
+saplMilkSubscribe(() => render(current(), true));
+
+// Reload every 2 seconds while a sample is shown — but never while someone is
+// typing a new Sample ID, so their input isn't wiped.
+setInterval(() => {
+  const typing = document.activeElement === finderInput || finderInput.value.trim() !== '';
+  if(current() && !typing) location.reload();
+}, REFRESH_MS);
 tick();
 </script>
 </body>
