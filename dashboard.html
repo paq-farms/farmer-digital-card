@@ -160,6 +160,10 @@ h1,h2,h3,.font-heading{font-family:'Lexend',system-ui,sans-serif}
 
     <!-- PTZ Controls -->
     <div class="card">
+      <div class="live-feed-wrap" style="margin-bottom:14px">
+        <img id="live-feed-img" style="width:100%;border-radius:var(--radius);background:#000;display:none" alt="Live camera feed">
+        <div id="live-feed-status" style="font-size:11px;color:var(--gray-400);text-align:center;margin-top:6px">Live feed: checking for local relay…</div>
+      </div>
       <div class="ptz-panels">
         <div class="ptz-panel">
           <div class="ptz-panel-title">CAMERA 1 — 360° PAN / TILT</div>
@@ -377,6 +381,24 @@ function onChange(){
 loadFarmer();
 updateFeed();
 updateReadings();
+
+// Live feed: shows the local HiEasy relay stream if it's running
+// (see the "Camera Integration Test" project — npm start).
+(function initLiveFeed(){
+  const LIVE_FEED_URL = 'http://localhost:8585/feed';
+  const img = document.getElementById('live-feed-img');
+  const status = document.getElementById('live-feed-status');
+
+  img.addEventListener('load', function(){
+    img.style.display = 'block';
+    status.textContent = 'Live';
+  });
+  img.addEventListener('error', function(){
+    img.style.display = 'none';
+    status.textContent = 'Live feed: relay not running (see Camera Integration Test project)';
+  });
+  img.src = LIVE_FEED_URL;
+})();
 </script>
 </body>
 </html>
