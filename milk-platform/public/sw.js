@@ -1,8 +1,8 @@
 // Service worker: caches the application shell so field staff can open the app offline.
 // API calls are never cached here — offline records live in IndexedDB (js/offline.js).
-const VERSION = 'mdp-shell-v1';
+const VERSION = 'mdp-shell-v2';
 const SHELL = [
-  '/', '/index.html', '/css/app.css', '/vendor/chart.umd.js', '/manifest.webmanifest', '/img/icon.svg', '/img/sapl-logo.png',
+  '/', '/index.html', '/css/app.css', '/vendor/chart.umd.js', '/manifest.webmanifest', '/img/icon.svg', '/img/sapl-logo.png', '/img/banas-dairy-logo.png',
   '/js/app.js', '/js/api.js', '/js/ui.js', '/js/i18n.js', '/js/offline.js', '/js/charts.js',
   '/js/views/collect.js', '/js/views/samples.js', '/js/views/testing.js', '/js/views/sync.js', '/js/views/dashboard.js', '/js/views/account.js',
 ];

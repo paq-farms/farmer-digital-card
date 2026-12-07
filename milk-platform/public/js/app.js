@@ -56,7 +56,7 @@ let contentEl; let titleEl; let netEl; let bellDot; let navEl; let bottomEl;
 
 // ---------------------------------------------------------------- branding
 export function logos() {
-  const banas = h('img', { class: 'logo-img', src: '/img/banas-dairy-logo.png', alt: 'Banas Dairy' });
+  const banas = h('img', { class: 'logo-img logo-banas', src: '/img/banas-dairy-logo.png', alt: 'Banas Dairy' });
   const banasText = h('span', { class: 'logo-text hidden' }, 'Banas Dairy');
   banas.addEventListener('error', () => { banas.remove(); banasText.classList.remove('hidden'); });
   return h('div', { class: 'logos' }, banas, banasText, h('span', { class: 'logo-sep' }, '×'),

@@ -36,6 +36,7 @@ h1{font-size:1.45rem} h2{font-size:1.15rem} h3{font-size:1rem}
 .brandbar{padding:16px 16px 12px;border-bottom:1px solid var(--line-2)}
 .logos{display:flex;align-items:center;gap:10px;margin-bottom:10px}
 .logo-img{height:26px;width:auto;max-width:110px;object-fit:contain}
+.logo-img.logo-banas{height:40px}
 .logo-text{display:inline-flex;align-items:center;height:26px;padding:0 8px;border:1px solid var(--line);border-radius:6px;font-weight:700;font-size:.78rem;color:var(--ink-2);white-space:nowrap}
 .logo-sep{color:var(--muted);font-size:.8rem}
 .app-name{font-weight:700;font-size:.86rem;line-height:1.25;color:var(--brand-ink)}
@@ -243,6 +244,7 @@ table.tbl{width:100%;border-collapse:collapse;font-size:.87rem}
 .login{width:min(420px,100%)}
 .login .logos{justify-content:center;margin-bottom:16px}
 .login .logo-img{height:34px;max-width:150px}
+.login .logo-img.logo-banas{height:52px}
 .login h1{text-align:center;font-size:1.2rem;color:var(--brand-ink)}
 .login .sub{text-align:center;color:var(--muted);font-size:.88rem;margin:4px 0 20px}
 

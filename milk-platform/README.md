@@ -85,14 +85,12 @@ dataset export, plus RBAC, CSRF, immutability and offline-sync idempotency.
 
 ## Before go-live — items that need your input
 
-1. **Banas Dairy logo.** Place the official file at `public/img/banas-dairy-logo.png`. Until then the header
-   shows a "Banas Dairy" text badge. The SAPL logo is already in place.
-2. **B469 Bluetooth profile.** Enter the firmware's GATT service and characteristic UUIDs under
+1. **B469 Bluetooth profile.** Enter the firmware's GATT service and characteristic UUIDs under
    *Settings & Users → B469 Bluetooth*. Until then the app says "not configured" and does not attempt a
    Bluetooth connection; manual entry and file import work. Contract: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md#b469-bluetooth-contract).
-3. **Gujarati translations** in `public/js/i18n.js` were written for this build and should be reviewed by a
+2. **Gujarati translations** in `public/js/i18n.js` were written for this build and should be reviewed by a
    native speaker before field use.
-4. **Thresholds and plausible ranges** (parameters, pending-hours, sample rules) are sensible defaults and
+3. **Thresholds and plausible ranges** (parameters, pending-hours, sample rules) are sensible defaults and
    should be confirmed by the project team under *Settings & Users*.
 
 ## Documentation
