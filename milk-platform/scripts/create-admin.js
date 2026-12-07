@@ -3,6 +3,7 @@
 //   ADMIN_USERNAME=.. ADMIN_PASSWORD=.. ADMIN_NAME=.. npm run create-admin   (non-interactive)
 import readline from 'node:readline/promises';
 import { stdin as input, stdout as output } from 'node:process';
+import { Writable } from 'node:stream';
 import { openDb, get, insert, nextSeq } from '../server/lib/db.js';
 import { hashPassword, validatePasswordStrength } from '../server/lib/auth.js';
 import { config } from '../server/config.js';
@@ -10,11 +11,19 @@ import { config } from '../server/config.js';
 openDb();
 let { ADMIN_USERNAME: username, ADMIN_PASSWORD: password, ADMIN_NAME: name } = process.env;
 if (!username || !password) {
-  const rl = readline.createInterface({ input, output });
+  // readline writes through this stream; while `muted` is set, typed characters are not echoed
+  let muted = false;
+  const screen = new Writable({ write(chunk, enc, cb) { if (!muted) output.write(chunk, enc); cb(); } });
+  screen.columns = output.columns;
+  const rl = readline.createInterface({ input, output: screen, terminal: !!input.isTTY });
+  const secret = async (q) => { output.write(q); muted = true; const v = await rl.question(''); muted = false; output.write('\n'); return v; };
   console.log(`Creating a Super Admin in the ${config.APP_ENV} database (${config.DB_FILE})`);
   username ||= (await rl.question('Username: ')).trim();
   name ||= (await rl.question('Full name: ')).trim();
-  password ||= await rl.question('Password (min 10 chars, letters + numbers): ');
+  if (!password) {
+    password = await secret('Password (min 10 chars, letters + numbers, not shown): ');
+    if (password !== await secret('Repeat password: ')) { rl.close(); console.error('Passwords do not match'); process.exit(1); }
+  }
   rl.close();
 }
 const err = validatePasswordStrength(password);

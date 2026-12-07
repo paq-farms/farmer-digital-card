@@ -8,7 +8,7 @@ and ML-ready dataset export. English and Gujarati.
 
 | | |
 |---|---|
-| Server | Node.js ≥ 22.13 (uses the built-in `node:sqlite`), Express 5 |
+| Server | Node.js 24 LTS (uses the built-in `node:sqlite`), Express 5 |
 | Database | SQLite (WAL mode), one file per environment — schema in [`server/schema.sql`](server/schema.sql) |
 | Front end | Plain ES modules, no build step, installable PWA with an offline outbox |
 | Exports | PDF (pdfkit), Excel (exceljs), CSV, JSON |
@@ -36,6 +36,8 @@ npm run create-admin
 ```bash
 npm start
 ```
+
+**Live:** https://milk-platform-production.up.railway.app (Railway, production data).
 
 See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) before putting it on a server.
 

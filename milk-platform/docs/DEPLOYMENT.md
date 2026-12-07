@@ -3,10 +3,33 @@
 The platform is a single Node.js process with an SQLite database file. A small cloud VM (2 vCPU, 2–4 GB
 RAM, encrypted disk) is enough for the project's scale.
 
+## Option A — Railway (hosted, quickest)
+
+The repository includes `railway.json` (Node 24, `npm start`, health check `/api/health`).
+
+1. Create a Railway project and a service from this folder (`railway init`, then `railway up` from
+   `milk-platform/`), or connect the GitHub repo and set the service **Root Directory** to `milk-platform`.
+2. Add a **volume** to the service mounted at `/data` — the database, uploads and backups live there and
+   survive redeploys.
+3. Set the service variables:
+   `APP_ENV=production`, `DATA_DIR=/data`, `HOST=0.0.0.0`, `COOKIE_SECURE=true`, `TRUST_PROXY=true`,
+   `APP_TIMEZONE=Asia/Kolkata`. (Railway supplies `PORT`.)
+4. Generate a public domain (Settings → Networking) — Railway provides HTTPS.
+5. Create the first Super Admin on the running service, typing your own password:
+
+```bash
+railway ssh -- npm run create-admin
+```
+
+Backups made in the app are written to `/data/backups` on the same volume; download or copy them off
+Railway regularly (Settings & Users → Backups), and consider Railway's volume backups as well.
+
+## Option B — your own server
+
 ## 1. Server
 
 - Ubuntu 24.04 LTS (or similar) with an **encrypted** data volume.
-- Node.js 22.13 or newer (`node --version`).
+- Node.js 24 LTS (`node --version`).
 - A dedicated system user, e.g. `milk`.
 - Firewall: allow 22 (restricted) and 443 only. The app listens on `127.0.0.1` and is reached through a
   reverse proxy.

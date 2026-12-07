@@ -1,0 +1,25 @@
+{
+  "name": "milk-data-platform",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Milk Data Collection & Monitoring Platform — Banas Dairy Milk Quality Analysis Project (SAPL)",
+  "type": "module",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node --no-warnings=ExperimentalWarning server/index.js",
+    "demo": "APP_ENV=demo node --no-warnings=ExperimentalWarning scripts/seed-demo.js --if-empty && APP_ENV=demo PORT=${PORT:-4600} node --no-warnings=ExperimentalWarning server/index.js",
+    "seed:demo": "APP_ENV=demo node --no-warnings=ExperimentalWarning scripts/seed-demo.js --reset",
+    "create-admin": "node --no-warnings=ExperimentalWarning scripts/create-admin.js",
+    "backup": "node --no-warnings=ExperimentalWarning scripts/backup.js",
+    "test": "node --no-warnings=ExperimentalWarning --test test/*.test.js"
+  },
+  "dependencies": {
+    "chart.js": "^4.6.3",
+    "exceljs": "^4.4.0",
+    "express": "^5.3.0",
+    "multer": "^2.5.0",
+    "pdfkit": "^0.17.2"
+  }
+}
